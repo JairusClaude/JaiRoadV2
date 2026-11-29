@@ -17,6 +17,9 @@ body {
     --line: #daccbc;
     --gutter: clamp(16px, 5.5vw, 30px);
     --bottom: max(18px, env(safe-area-inset-bottom));
+    --brand-top: max(18px, env(safe-area-inset-top));
+    --brand-bottom: 15px;
+    --photo-top: calc(var(--brand-top) + 48px + var(--brand-bottom));
     position: fixed;
     inset: 0;
     background: var(--sand);
@@ -51,7 +54,7 @@ body {
     background: radial-gradient(ellipse at top right, #fffbf2, transparent 65%);
 }
 .hero {
-    padding: max(18px, env(safe-area-inset-top)) var(--gutter) 15px;
+    padding: var(--brand-top) var(--gutter) var(--brand-bottom);
 }
 .brand {
     display: flex;
@@ -88,7 +91,7 @@ body {
     position: relative;
     min-width: 0;
     overflow: hidden;
-    border-radius: 22px;
+    border-radius: 22px 22px 8px 8px;
     background: #d9c7ae;
     touch-action: pan-y pinch-zoom;
     user-select: none;
@@ -99,10 +102,27 @@ body {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: var(--photo-focus, center);
+    opacity: 0;
+    pointer-events: none;
+}
+.photo img[data-current='true'] {
+    opacity: 1;
+}
+.photo::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: min(52px, 23%);
+    pointer-events: none;
+    background: linear-gradient(transparent, #f1e7d8);
 }
 @media (prefers-reduced-motion: no-preference) {
     .photo {
         animation: photo-enter 420ms cubic-bezier(0.22, 0.75, 0.28, 1) both;
+    }
+    .photo img {
+        transition: opacity 280ms ease;
     }
     @keyframes photo-enter {
         from {
@@ -158,7 +178,7 @@ body {
 }
 #slide-position button {
     display: grid;
-    width: 44px;
+    width: clamp(28px, 10vw, 44px);
     height: 44px;
     place-items: center;
     padding: 0;
@@ -223,7 +243,21 @@ body {
     overflow: hidden;
 }
 #auth-backdrop {
-    background: linear-gradient(180deg, #35201619, #35201670);
+    background: linear-gradient(
+        180deg,
+        transparent calc(var(--photo-top) - 12px),
+        var(--sand) var(--photo-top)
+    );
+}
+#auth-backdrop::after {
+    content: '';
+    position: absolute;
+    inset: var(--photo-top) 0 auto;
+    width: min(600px, 100%);
+    height: clamp(105px, 33dvh, 290px);
+    margin-inline: auto;
+    background: url('./sign-in-landscape.svg') 58% bottom / cover no-repeat;
+    mask-image: linear-gradient(transparent, #000 22%, #000 80%, transparent);
 }
 .panel {
     position: relative;
@@ -369,14 +403,13 @@ body {
     font-weight: 600;
 }
 @media (max-height: 620px) {
-    .hero {
-        padding-block: max(8px, env(safe-area-inset-top)) 8px;
-    }
     .showcase {
         gap: 7px;
     }
     #sign-in-screen {
         --bottom: max(10px, env(safe-area-inset-bottom));
+        --brand-top: max(8px, env(safe-area-inset-top));
+        --brand-bottom: 8px;
     }
     #credentials {
         gap: 8px;
@@ -400,6 +433,9 @@ body {
     }
     .photo {
         grid-row: 1 / -1;
+    }
+    #auth-backdrop::after {
+        width: min(920px, 100%);
     }
     .caption {
         align-self: center;

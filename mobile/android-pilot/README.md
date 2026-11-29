@@ -8,6 +8,8 @@ The app retries pending writes after reconnecting and uses server receipts to av
 
 The review service enables field routes with `JAIROADS_ANDROID_FIELD_ENABLED=true` and uses `database/proposals/android_field_receipts.sql`. Release acceptance includes a physical Android airplane-mode test, reopening saved work offline, and confirming database receipts and private Storage uploads after reconnecting.
 
+The onboarding images ship in the APK. The road mapping photo is by [XT7 Core on Unsplash](https://images.unsplash.com/photo-1709390073380-6abf8acbe485?auto=format&fit=crop&w=1800&q=80), the infrastructure works photo is by [Christian Agbede on Unsplash](https://images.unsplash.com/photo-1763328044351-98341e9963da?auto=format&fit=crop&w=1800&q=80), and the rehabilitation image is JaiROADS artwork.
+
 ## Earlier implementation milestones
 
 ### v0.4.3 offline capability increment

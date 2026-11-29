@@ -251,79 +251,149 @@ showPassword.addEventListener('click', () => {
         ?.setAttribute('visibility', reveal ? 'visible' : 'hidden');
 });
 
+const roadIllustration = new URL(
+    '../../../public/images/jairoads/road-mapping-fallback.svg',
+    import.meta.url,
+).href;
+const worksIllustration = new URL(
+    '../../../public/images/jairoads/infrastructure-fallback.svg',
+    import.meta.url,
+).href;
 const slides = [
     {
-        image: new URL('./road-mapping.jpg', import.meta.url).href,
-        label: 'Road mapping',
+        source: new URL('./road-mapping.jpg', import.meta.url).href,
+        fallback: roadIllustration,
+        focus: '71% 50%',
+        alt: 'Aerial view of a roadway and excavation beside a river.',
         title: 'See where the work happens.',
         description:
             'Find road coverage and the projects tied to each location.',
     },
     {
-        image: new URL(
+        source: new URL(
             '../../../public/images/jairoads/road-rehabilitation.jpg',
             import.meta.url,
         ).href,
-        label: 'Road rehabilitation',
+        fallback: worksIllustration,
+        focus: '65% 49%',
+        alt: 'Road workers laying asphalt with paving equipment.',
         title: 'Plan better road repairs.',
         description:
             'Coordinate rehabilitation and keep project details in one place.',
     },
     {
-        image: new URL(
-            '../../../public/images/jairoads/infrastructure-fallback.svg',
-            import.meta.url,
-        ).href,
-        label: 'Infrastructure works',
+        source: new URL('./infrastructure-works.jpg', import.meta.url).href,
+        fallback: worksIllustration,
+        focus: '47% 53%',
+        alt: 'A crew working around a yellow paver at a construction site.',
         title: 'Track progress from the field.',
         description:
             'Manage maintenance records and report work as it happens.',
     },
 ];
 const photo = element('slide-photo');
-const image = element<HTMLImageElement>('slide-image');
+const caption = element('slide-title').closest<HTMLElement>('.caption')!;
+const preview = element('preview-screen');
+const screen = element('sign-in-screen');
 const dots = [...element('slide-position').querySelectorAll('button')];
+const toggle = element<HTMLButtonElement>('toggle-slideshow');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-let activeSlide = 0;
+const photos = slides.map((slide, index) => {
+    const image = new Image();
+    const label = dots[index].getAttribute('aria-label') ?? '';
+    image.alt = slide.alt;
+    image.draggable = false;
+    image.decoding = 'async';
+    image.fetchPriority = index === 0 ? 'high' : 'low';
+    image.setAttribute('aria-hidden', 'true');
+    image.style.setProperty('--photo-focus', slide.focus);
+    image.src = slide.source;
+    photo.append(image);
+    const ready = image.decode().then(
+        () => true,
+        () => {
+            image.src = slide.fallback;
+            image.alt = '';
+
+            return image.decode().then(
+                () => true,
+                () => false,
+            );
+        },
+    );
+
+    return { image, label, ready };
+});
+let playing = !reduced.matches;
+let timer: number | undefined;
+let currentSlide = -1;
+let requestedSlide = 0;
 let swipe: { id: number; x: number; y: number } | undefined;
 
-function showSlide(index: number, direction = 0) {
-    activeSlide = (index + slides.length) % slides.length;
-    const slide = slides[activeSlide];
-    image.src = slide.image;
+function scheduleSlide() {
+    window.clearTimeout(timer);
 
-    if (direction && !reduced.matches) {
-        image.getAnimations().forEach((animation) => animation.cancel());
-        image.animate(
-            [
-                {
-                    opacity: 0.45,
-                    transform: `translateX(${direction * 12}px) scale(1.04)`,
-                },
-                { opacity: 1, transform: 'translateX(0) scale(1)' },
-            ],
-            { duration: 300, easing: 'cubic-bezier(.22,.75,.28,1)' },
-        );
+    if (playing && !preview.inert && !screen.hidden && !document.hidden) {
+        timer = window.setTimeout(() => goToSlide(requestedSlide + 1), 10000);
     }
+}
 
-    element('slide-label').textContent = slide.label;
-    element('slide-title').textContent = slide.title;
-    element('slide-description').textContent = slide.description;
-    dots.forEach((button, position) =>
-        button.setAttribute('aria-current', String(position === activeSlide)),
+function setPlaying(value: boolean) {
+    playing = value;
+    toggle.setAttribute(
+        'aria-label',
+        playing ? 'Pause slideshow' : 'Play slideshow',
     );
+    element('slideshow-play').toggleAttribute('hidden', playing);
+    element('slideshow-pause').toggleAttribute('hidden', !playing);
+    caption.setAttribute('aria-live', playing ? 'off' : 'polite');
+    scheduleSlide();
 }
 
-function advance(direction: number) {
-    showSlide(activeSlide + direction, direction);
+function goToSlide(index: number) {
+    requestedSlide = (index + slides.length) % slides.length;
+    const next = requestedSlide;
+    const target = photos[next];
+    window.clearTimeout(timer);
+
+    void target.ready.then((ready) => {
+        if (next !== requestedSlide) {
+            return;
+        }
+
+        // Commit the picture and its caption together, once the picture can paint.
+        if (
+            ready &&
+            (currentSlide < 0 || !preview.inert) &&
+            currentSlide !== next
+        ) {
+            currentSlide = next;
+            const slide = slides[next];
+            element('slide-label').textContent = target.label;
+            element('slide-title').textContent = slide.title;
+            element('slide-description').textContent = slide.description;
+            photos.forEach(({ image }, position) => {
+                const active = position === next;
+                image.dataset.current = String(active);
+                image.setAttribute('aria-hidden', String(!active));
+                dots[position].setAttribute('aria-current', String(active));
+            });
+        }
+
+        scheduleSlide();
+    });
 }
 
-element('previous').addEventListener('click', () => advance(-1));
-element('next').addEventListener('click', () => advance(1));
+function choose(index: number) {
+    setPlaying(false);
+    goToSlide(index);
+}
+
+element('previous').addEventListener('click', () => choose(requestedSlide - 1));
+element('next').addEventListener('click', () => choose(requestedSlide + 1));
+toggle.addEventListener('click', () => setPlaying(!playing));
 dots.forEach((button, index) =>
-    button.addEventListener('click', () =>
-        showSlide(index, Math.sign(index - activeSlide)),
-    ),
+    button.addEventListener('click', () => choose(index)),
 );
 photo.addEventListener('pointerdown', (event) => {
     if (event.isPrimary && event.button === 0) {
@@ -341,13 +411,29 @@ photo.addEventListener('pointerup', (event) => {
     swipe = undefined;
 
     if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-        advance(dx < 0 ? 1 : -1);
+        choose(requestedSlide + (dx < 0 ? 1 : -1));
     }
 });
 photo.addEventListener('lostpointercapture', () => {
     swipe = undefined;
 });
-showSlide(0);
+reduced.addEventListener('change', (event) => {
+    if (event.matches) {
+        setPlaying(false);
+    }
+});
+document.addEventListener('visibilitychange', scheduleSlide);
+const slideshowVisibility = new MutationObserver(() => {
+    if (preview.inert && currentSlide >= 0) {
+        requestedSlide = currentSlide;
+    }
+
+    scheduleSlide();
+});
+slideshowVisibility.observe(preview, { attributeFilter: ['inert'] });
+slideshowVisibility.observe(screen, { attributeFilter: ['hidden'] });
+setPlaying(playing);
+goToSlide(0);
 window.addEventListener('jairoads-hosted-error', () => {
     if (location.hash !== '#field-reports') {
         showStatus(

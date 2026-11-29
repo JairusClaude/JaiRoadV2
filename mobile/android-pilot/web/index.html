@@ -37,9 +37,7 @@
                     class="showcase"
                     aria-label="JaiROADS preview"
                 >
-                    <div class="photo" id="slide-photo">
-                        <img id="slide-image" alt="" draggable="false" />
-                    </div>
+                    <div class="photo" id="slide-photo"></div>
                     <div class="caption" aria-live="polite">
                         <p id="slide-label" class="eyebrow"></p>
                         <h2 id="slide-title"></h2>
@@ -60,6 +58,27 @@
                                 aria-label="Infrastructure works"
                             ></button>
                         </div>
+                        <button
+                            class="outline"
+                            id="toggle-slideshow"
+                            type="button"
+                            aria-label="Play slideshow"
+                        >
+                            <svg
+                                aria-hidden="true"
+                                width="16"
+                                height="16"
+                                viewBox="0 0 16 16"
+                                fill="currentColor"
+                            >
+                                <path id="slideshow-play" d="M4 2l10 6-10 6z" />
+                                <path
+                                    id="slideshow-pause"
+                                    d="M4 2h2.5v12H4zm5.5 0H12v12H9.5z"
+                                    hidden
+                                />
+                            </svg>
+                        </button>
                         <button
                             class="outline"
                             id="previous"
