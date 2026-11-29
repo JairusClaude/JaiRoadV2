@@ -20,6 +20,7 @@ body {
     --brand-top: max(18px, env(safe-area-inset-top));
     --brand-bottom: 15px;
     --photo-top: calc(var(--brand-top) + 48px + var(--brand-bottom));
+    --auth-top: calc(var(--photo-top) + clamp(12px, 3.6dvh, 32px));
     position: fixed;
     inset: 0;
     background: var(--sand);
@@ -165,20 +166,14 @@ body {
     font-size: 14px;
     line-height: 1.45;
 }
-.showcase-controls,
 #slide-position {
     display: flex;
     align-items: center;
-}
-.showcase-controls {
-    gap: 8px;
-}
-#slide-position {
-    margin-inline-end: auto;
+    justify-content: center;
 }
 #slide-position button {
     display: grid;
-    width: clamp(28px, 10vw, 44px);
+    width: 44px;
     height: 44px;
     place-items: center;
     padding: 0;
@@ -196,20 +191,6 @@ body {
 #slide-position button[aria-current='true']::before {
     width: 24px;
     background: var(--rust);
-}
-#sign-in-screen .outline {
-    display: grid;
-    width: 44px;
-    height: 44px;
-    flex: none;
-    place-items: center;
-    padding: 0;
-    border: 1px solid var(--line);
-    border-radius: 50%;
-    background: var(--paper);
-    color: var(--rust);
-    font-size: 19px;
-    line-height: 1;
 }
 #sign-in-screen .primary {
     position: relative;
@@ -238,8 +219,9 @@ body {
 #auth-page {
     z-index: 2;
     display: grid;
-    align-items: end;
-    justify-items: center;
+    grid-template-rows: minmax(0, 1fr);
+    place-items: start center;
+    padding: var(--auth-top) var(--gutter) var(--bottom);
     overflow: hidden;
 }
 #auth-backdrop {
@@ -252,25 +234,24 @@ body {
 #auth-backdrop::after {
     content: '';
     position: absolute;
-    inset: var(--photo-top) 0 auto;
-    width: min(600px, 100%);
-    height: clamp(105px, 33dvh, 290px);
+    inset: auto 0 0;
+    width: min(920px, 100%);
+    height: clamp(125px, 38dvh, 350px);
     margin-inline: auto;
     background: url('./sign-in-landscape.svg') 58% bottom / cover no-repeat;
-    mask-image: linear-gradient(transparent, #000 22%, #000 80%, transparent);
+    mask-image: linear-gradient(transparent, #000 45%);
 }
 .panel {
     position: relative;
     display: flex;
-    width: min(100%, 600px);
-    max-height: calc(100% - max(8px, env(safe-area-inset-top)));
+    width: min(100%, 540px);
+    max-height: 100%;
     flex-direction: column;
     overflow: hidden;
     border: 1px solid #fffdf8;
-    border-bottom: 0;
-    border-radius: 29px 29px 0 0;
+    border-radius: 26px;
     background: var(--paper);
-    box-shadow: 0 -14px 40px #1d100c36;
+    box-shadow: 0 12px 40px #3d29171f;
 }
 .sheet-bar {
     position: relative;
@@ -297,9 +278,17 @@ body {
 #sign-in-screen #close-sign-in {
     position: absolute;
     inset: 6px 12px auto auto;
-    border-color: transparent;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
     background: transparent;
+    color: var(--rust);
     font-size: 25px;
+    line-height: 1;
 }
 .sheet-content {
     min-height: 0;
@@ -422,6 +411,11 @@ body {
         inset-block-start: 1px;
     }
 }
+@media (max-height: 500px) {
+    #sign-in-screen {
+        --auth-top: max(8px, env(safe-area-inset-top));
+    }
+}
 @media (orientation: landscape) and (max-height: 530px) {
     #preview-screen {
         max-width: 920px;
@@ -433,9 +427,6 @@ body {
     }
     .photo {
         grid-row: 1 / -1;
-    }
-    #auth-backdrop::after {
-        width: min(920px, 100%);
     }
     .caption {
         align-self: center;

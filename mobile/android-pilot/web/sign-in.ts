@@ -292,12 +292,7 @@ const slides = [
     },
 ];
 const photo = element('slide-photo');
-const caption = element('slide-title').closest<HTMLElement>('.caption')!;
-const preview = element('preview-screen');
-const screen = element('sign-in-screen');
 const dots = [...element('slide-position').querySelectorAll('button')];
-const toggle = element<HTMLButtonElement>('toggle-slideshow');
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const photos = slides.map((slide, index) => {
     const image = new Image();
     const label = dots[index].getAttribute('aria-label') ?? '';
@@ -324,76 +319,37 @@ const photos = slides.map((slide, index) => {
 
     return { image, label, ready };
 });
-let playing = !reduced.matches;
-let timer: number | undefined;
 let currentSlide = -1;
 let requestedSlide = 0;
 let swipe: { id: number; x: number; y: number } | undefined;
-
-function scheduleSlide() {
-    window.clearTimeout(timer);
-
-    if (playing && !preview.inert && !screen.hidden && !document.hidden) {
-        timer = window.setTimeout(() => goToSlide(requestedSlide + 1), 10000);
-    }
-}
-
-function setPlaying(value: boolean) {
-    playing = value;
-    toggle.setAttribute(
-        'aria-label',
-        playing ? 'Pause slideshow' : 'Play slideshow',
-    );
-    element('slideshow-play').toggleAttribute('hidden', playing);
-    element('slideshow-pause').toggleAttribute('hidden', !playing);
-    caption.setAttribute('aria-live', playing ? 'off' : 'polite');
-    scheduleSlide();
-}
 
 function goToSlide(index: number) {
     requestedSlide = (index + slides.length) % slides.length;
     const next = requestedSlide;
     const target = photos[next];
-    window.clearTimeout(timer);
 
     void target.ready.then((ready) => {
-        if (next !== requestedSlide) {
+        if (!ready || next !== requestedSlide || next === currentSlide) {
             return;
         }
 
-        // Commit the picture and its caption together, once the picture can paint.
-        if (
-            ready &&
-            (currentSlide < 0 || !preview.inert) &&
-            currentSlide !== next
-        ) {
-            currentSlide = next;
-            const slide = slides[next];
-            element('slide-label').textContent = target.label;
-            element('slide-title').textContent = slide.title;
-            element('slide-description').textContent = slide.description;
-            photos.forEach(({ image }, position) => {
-                const active = position === next;
-                image.dataset.current = String(active);
-                image.setAttribute('aria-hidden', String(!active));
-                dots[position].setAttribute('aria-current', String(active));
-            });
-        }
-
-        scheduleSlide();
+        // Update the caption only when the corresponding photo can paint.
+        currentSlide = next;
+        const slide = slides[next];
+        element('slide-label').textContent = target.label;
+        element('slide-title').textContent = slide.title;
+        element('slide-description').textContent = slide.description;
+        photos.forEach(({ image }, position) => {
+            const active = position === next;
+            image.dataset.current = String(active);
+            image.setAttribute('aria-hidden', String(!active));
+            dots[position].setAttribute('aria-current', String(active));
+        });
     });
 }
 
-function choose(index: number) {
-    setPlaying(false);
-    goToSlide(index);
-}
-
-element('previous').addEventListener('click', () => choose(requestedSlide - 1));
-element('next').addEventListener('click', () => choose(requestedSlide + 1));
-toggle.addEventListener('click', () => setPlaying(!playing));
 dots.forEach((button, index) =>
-    button.addEventListener('click', () => choose(index)),
+    button.addEventListener('click', () => goToSlide(index)),
 );
 photo.addEventListener('pointerdown', (event) => {
     if (event.isPrimary && event.button === 0) {
@@ -411,28 +367,12 @@ photo.addEventListener('pointerup', (event) => {
     swipe = undefined;
 
     if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-        choose(requestedSlide + (dx < 0 ? 1 : -1));
+        goToSlide(requestedSlide + (dx < 0 ? 1 : -1));
     }
 });
 photo.addEventListener('lostpointercapture', () => {
     swipe = undefined;
 });
-reduced.addEventListener('change', (event) => {
-    if (event.matches) {
-        setPlaying(false);
-    }
-});
-document.addEventListener('visibilitychange', scheduleSlide);
-const slideshowVisibility = new MutationObserver(() => {
-    if (preview.inert && currentSlide >= 0) {
-        requestedSlide = currentSlide;
-    }
-
-    scheduleSlide();
-});
-slideshowVisibility.observe(preview, { attributeFilter: ['inert'] });
-slideshowVisibility.observe(screen, { attributeFilter: ['hidden'] });
-setPlaying(playing);
 goToSlide(0);
 window.addEventListener('jairoads-hosted-error', () => {
     if (location.hash !== '#field-reports') {

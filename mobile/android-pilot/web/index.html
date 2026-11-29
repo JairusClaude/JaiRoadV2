@@ -43,58 +43,23 @@
                         <h2 id="slide-title"></h2>
                         <p id="slide-description" class="description"></p>
                     </div>
-                    <div class="showcase-controls">
-                        <div id="slide-position" aria-label="Preview slides">
-                            <button
-                                type="button"
-                                aria-label="Road mapping"
-                            ></button>
-                            <button
-                                type="button"
-                                aria-label="Road rehabilitation"
-                            ></button>
-                            <button
-                                type="button"
-                                aria-label="Infrastructure works"
-                            ></button>
-                        </div>
+                    <div
+                        id="slide-position"
+                        role="group"
+                        aria-label="Preview slides"
+                    >
                         <button
-                            class="outline"
-                            id="toggle-slideshow"
                             type="button"
-                            aria-label="Play slideshow"
-                        >
-                            <svg
-                                aria-hidden="true"
-                                width="16"
-                                height="16"
-                                viewBox="0 0 16 16"
-                                fill="currentColor"
-                            >
-                                <path id="slideshow-play" d="M4 2l10 6-10 6z" />
-                                <path
-                                    id="slideshow-pause"
-                                    d="M4 2h2.5v12H4zm5.5 0H12v12H9.5z"
-                                    hidden
-                                />
-                            </svg>
-                        </button>
+                            aria-label="Road mapping"
+                        ></button>
                         <button
-                            class="outline"
-                            id="previous"
                             type="button"
-                            aria-label="Previous slide"
-                        >
-                            ←
-                        </button>
+                            aria-label="Road rehabilitation"
+                        ></button>
                         <button
-                            class="outline"
-                            id="next"
                             type="button"
-                            aria-label="Next slide"
-                        >
-                            →
-                        </button>
+                            aria-label="Infrastructure works"
+                        ></button>
                     </div>
                     <button id="continue" class="primary" type="button">
                         Continue to sign in <span aria-hidden="true">→</span>
@@ -114,7 +79,6 @@
                         <div id="sheet-grip" aria-hidden="true"></div>
                         <button
                             id="close-sign-in"
-                            class="outline"
                             type="button"
                             aria-label="Back to preview"
                         >

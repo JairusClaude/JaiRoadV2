@@ -17,8 +17,8 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix '.unslop'
-            manifestPlaceholders = [jairoadsLabel: 'JaiROADS Review Cleanup']
+            applicationIdSuffix '.unslop.signin'
+            manifestPlaceholders = [jairoadsLabel: 'JaiROADS Sign-in Review']
         }
     }
 

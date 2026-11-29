@@ -15,6 +15,7 @@ export function bindSignInSheet(busy: () => boolean) {
     let closing = false;
     let drag:
         { id: number; y: number; offset: number; time: number } | undefined;
+    const offscreen = 'translateY(100dvh)';
 
     function stopMotion() {
         motion?.cancel();
@@ -71,7 +72,7 @@ export function bindSignInSheet(busy: () => boolean) {
         }
 
         preview.inert = true;
-        panel.style.transform = 'translateY(100%)';
+        panel.style.transform = offscreen;
         backdrop.style.opacity = '0';
         page.hidden = false;
         content.scrollTop = 0;
@@ -91,7 +92,7 @@ export function bindSignInSheet(busy: () => boolean) {
             document.activeElement.blur();
         }
 
-        slide('translateY(100%)', 0, close);
+        slide(offscreen, 0, close);
     }
 
     start.addEventListener('click', open);
