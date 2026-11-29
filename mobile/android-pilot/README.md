@@ -1,6 +1,6 @@
 # JaiROADS Android field workspace
 
-The Android app uses the JaiROADS review service and its normal accounts. The debug build from this branch installs as **JaiROADS Sign-in Review**, with its own cache. Earlier installations retain their local drafts and should stay installed until those drafts are synchronized.
+The Android app uses the JaiROADS review service and its normal accounts. The debug build from this branch installs as **JaiROADS Layout Review**, with its own cache. Earlier installations retain their local drafts and should stay installed until those drafts are synchronized.
 
 Online sign-in opens the canonical dashboard and prepares an encrypted account-scoped cache. A prepared Engineer or Viewer can stay in the shared workspace when the connection drops. Engineers can edit supported cached records and queue documents or photos. Viewers can read prepared content. Offline map packs and cached road data are bundled for Davao de Oro.
 

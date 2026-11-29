@@ -352,7 +352,11 @@ dots.forEach((button, index) =>
     button.addEventListener('click', () => goToSlide(index)),
 );
 photo.addEventListener('pointerdown', (event) => {
-    if (event.isPrimary && event.button === 0) {
+    if (
+        event.isPrimary &&
+        event.button === 0 &&
+        !(event.target instanceof Element && event.target.closest('button'))
+    ) {
         swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
         photo.setPointerCapture(event.pointerId);
     }

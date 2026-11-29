@@ -37,29 +37,30 @@
                     class="showcase"
                     aria-label="JaiROADS preview"
                 >
-                    <div class="photo" id="slide-photo"></div>
+                    <div class="photo" id="slide-photo">
+                        <div
+                            id="slide-position"
+                            role="group"
+                            aria-label="Preview slides"
+                        >
+                            <button
+                                type="button"
+                                aria-label="Road mapping"
+                            ></button>
+                            <button
+                                type="button"
+                                aria-label="Road rehabilitation"
+                            ></button>
+                            <button
+                                type="button"
+                                aria-label="Infrastructure works"
+                            ></button>
+                        </div>
+                    </div>
                     <div class="caption" aria-live="polite">
                         <p id="slide-label" class="eyebrow"></p>
                         <h2 id="slide-title"></h2>
                         <p id="slide-description" class="description"></p>
-                    </div>
-                    <div
-                        id="slide-position"
-                        role="group"
-                        aria-label="Preview slides"
-                    >
-                        <button
-                            type="button"
-                            aria-label="Road mapping"
-                        ></button>
-                        <button
-                            type="button"
-                            aria-label="Road rehabilitation"
-                        ></button>
-                        <button
-                            type="button"
-                            aria-label="Infrastructure works"
-                        ></button>
                     </div>
                     <button id="continue" class="primary" type="button">
                         Continue to sign in <span aria-hidden="true">→</span>
