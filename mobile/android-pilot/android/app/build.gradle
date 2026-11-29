@@ -12,6 +12,14 @@ android {
         targetSdk 34
         versionCode 10
         versionName '0.5.5-review'
+        manifestPlaceholders = [jairoadsLabel: 'JaiROADS Review']
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.unslop'
+            manifestPlaceholders = [jairoadsLabel: 'JaiROADS Review Cleanup']
+        }
     }
 
     sourceSets {

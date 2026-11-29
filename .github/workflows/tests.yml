@@ -8,6 +8,7 @@ on:
       - merged-system_refactor2
       - merged-system2
       - Improvement1
+      - improvement1-unslop
   pull_request:
 
 # Supersede obsolete runs only on the review branch; keep other release runs independent.

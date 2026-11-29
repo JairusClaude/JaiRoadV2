@@ -2,7 +2,7 @@ name: JaiROADS Android field pilot
 
 on:
   push:
-    branches: [Improvement1]
+    branches: [Improvement1, improvement1-unslop]
     paths:
       - 'mobile/android-pilot/**'
       - '.github/workflows/android-field-pilot.yml'

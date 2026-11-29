@@ -1,20 +1,14 @@
 # JaiROADS Android field workspace
 
-Install JaiROADS Review alongside earlier APKs. It uses the review service and its normal accounts. The build has a separate data directory so earlier apps and their drafts stay on the phone.
+The Android app uses the JaiROADS review service and its normal accounts. The debug build from this branch installs as **JaiROADS Review Cleanup**, with its own cache. Earlier installations retain their local drafts and should stay installed until those drafts are synchronized.
 
-Online sign-in downloads recent authorized work in the background and opens the normal dashboard. The app keeps the hosted page open and shows the bundled workspace when the link or server is unavailable. The cached workspace uses the same role theme and module names. Sign in with the same credentials on the same phone in airplane mode to reopen it after closing the app. Engineers can save and edit roads, projects, records, and monthly text reports locally, with manual coordinates when maps are unavailable. The app automatically tries to sync at reconnect, resume, and intervals while open. Retry uses the original operation ID until Laravel confirms the database transaction. Review unresolved conflicts before retrying. Viewer access is read-only.
+Online sign-in opens the canonical dashboard and prepares an encrypted account-scoped cache. A prepared Engineer or Viewer can stay in the shared workspace when the connection drops. Engineers can edit supported cached records and queue documents or photos. Viewers can read prepared content. Offline map packs and cached road data are bundled for Davao de Oro.
 
-Supported files can be attached locally to the workspace. Upload them through the online private Storage workflow. Cached road alignments over 32 KiB are retained on the server and must be edited in the online map. Admin and SuperAdmin use the online dashboard.
+The app retries pending writes after reconnecting and uses server receipts to avoid duplicate submissions. Review unresolved conflicts and keep local copies until the server confirms them. Administrative actions, unsupported operations, and data that was never downloaded require a connection.
 
-The review service enables field routes with `JAIROADS_ANDROID_FIELD_ENABLED=true` and uses the private schema in `database/proposals/android_field_receipts.sql`. The APK includes neither database credentials nor Supabase API keys.
+The review service enables field routes with `JAIROADS_ANDROID_FIELD_ENABLED=true` and uses `database/proposals/android_field_receipts.sql`. Release acceptance includes a physical Android airplane-mode test, reopening saved work offline, and confirming database receipts and private Storage uploads after reconnecting.
 
-The authentication page now enters as a full-screen vertical transition. Swipe down from non-interactive content (the branded header always works when at the top) or press Android Back to return to the same preview slide. On short screens, the form remains scrollable; the Explore button is removed. The normal hosted dashboard remains primary after successful online authentication; a failed background cache refresh must not force an otherwise healthy dashboard into the local workspace. The bundled workspace uses role and appearance tokens and a fixed bottom connectivity/status banner. It remains a limited offline equivalent, not a full cache of every hosted page. Keep earlier APKs installed until all locally saved records are synchronized; this review app has a separate application ID.
-
-## Remaining offline-first release requirement
-
-The current fallback is a separate bundled HTML workspace with a limited data snapshot. Do not mark it as full online/offline parity or make further cosmetic copies of hosted pages. The target is to use the actual existing React/Inertia dashboard, layout, navigation, operations, detail pages and forms in both connectivity states, with offline-capable data and mutation adapters. Reuse the encrypted, account-scoped local vault and idempotent receipt queue. Cache only authorized page data and explicitly supported private file content, with appropriate limits, expiry and lock behavior. Offline saving needs to persist validated edits and their dependencies before displaying a success message, including a safe queued upload path for attachments. Synchronization must revalidate permissions, handle version conflicts, retry without duplicates, and never delete unacknowledged local work. Features that need network resources must have explicit local fallbacks, not fabricated data or raw server errors.
-
-Acceptance requires the same real dashboard and routes before and after disconnecting, project/record/detail/file navigation without network where data was prepared, local create/edit/save and file persistence across app restarts, automatic authenticated synchronization, and verified receipts/database and private Storage results on reconnect. The present build does not meet that release requirement; its existing fallback and queue remain intact.
+## Earlier implementation milestones
 
 ### v0.4.3 offline capability increment
 

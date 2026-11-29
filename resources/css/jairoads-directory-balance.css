@@ -347,7 +347,10 @@ html.dark .jr-app .jr-stage .jr-directory-filter-panel.jr-filters {
         .jr-page-head:has(~ .jr-road-coverage-main-container) {
         margin-bottom: 0;
     }
-    .jr-app .jr-stage .jr-road-coverage-directory .jr-road-coverage-main-container {
+    .jr-app
+        .jr-stage
+        .jr-road-coverage-directory
+        .jr-road-coverage-main-container {
         margin-top: 0;
         padding-top: 12px;
     }
