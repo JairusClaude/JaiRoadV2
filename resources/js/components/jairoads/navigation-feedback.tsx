@@ -237,7 +237,7 @@ export function AndroidFieldFeedback() {
             const status = androidWorkspace()?.status();
             const message =
                 status?.message ?? (!navigator.onLine ? 'Offline Mode' : '');
-            const show = Boolean(workspace) && Boolean(message);
+            const show = Boolean(status || workspace) && Boolean(message);
             document.body.classList.toggle('jr-android-hosted-offline', show);
             setOffline(show);
             setFieldMessage(message);

@@ -1,255 +1,194 @@
-// Full-screen navigation. Keep the preview mounted so its carousel state survives.
 export function bindSignInSheet(busy: () => boolean) {
     const page = document.querySelector<HTMLElement>('#auth-page')!;
+    const panel = document.querySelector<HTMLElement>('#sign-in-panel')!;
+    const grip = document.querySelector<HTMLElement>('#sheet-grip')!;
+    const backdrop = document.querySelector<HTMLElement>('#auth-backdrop')!;
     const preview = document.querySelector<HTMLElement>('#preview-screen')!;
     const start = document.querySelector<HTMLButtonElement>('#continue')!;
     const heading = document.querySelector<HTMLElement>('#sign-in-title')!;
+    const closeButton =
+        document.querySelector<HTMLButtonElement>('#close-sign-in')!;
+    const content = document.querySelector<HTMLElement>('#sheet-content')!;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const swipeArea = '.hero, .panel-top, #sign-in-title, .description';
-    const interactive =
-        'input, textarea, select, button, a, label, [contenteditable]';
     let motion: Animation | undefined;
-    let previewMotion: Animation | undefined;
-    let moving = false;
+    let shade: Animation | undefined;
+    let closing = false;
     let drag:
-        | {
-              id: number;
-              x: number;
-              y: number;
-              time: number;
-              delta: number;
-              active: boolean;
-          }
-        | undefined;
+        { id: number; y: number; offset: number; time: number } | undefined;
 
-    function updateSwipeMode() {
-        if (!page.hidden) {
-            page.dataset.swipeMode =
-                page.scrollHeight <= page.clientHeight + 2 ? 'full' : 'header';
-        }
-    }
-
-    // Reserve the gesture before pointerdown so Android cannot claim it as scrolling.
-    const observer = new ResizeObserver(updateSwipeMode);
-    observer.observe(page);
-    observer.observe(document.querySelector<HTMLElement>('#sign-in-panel')!);
-    window.addEventListener('resize', updateSwipeMode);
-    window.visualViewport?.addEventListener('resize', updateSwipeMode);
-
-    function stop() {
+    function stopMotion() {
         motion?.cancel();
-        previewMotion?.cancel();
+        shade?.cancel();
         motion = undefined;
-        previewMotion = undefined;
-        moving = false;
+        shade = undefined;
     }
 
-    function animate(
-        from: string,
-        to: string,
-        closing: boolean,
-        finish: () => void,
-    ) {
-        stop();
-        page.style.transform = '';
-        preview.style.transform = '';
+    function slide(to: string, opacity: number, done?: () => void) {
+        const from = getComputedStyle(panel).transform;
+        const fromOpacity = getComputedStyle(backdrop).opacity;
+        stopMotion();
+        panel.style.transform = to;
+        backdrop.style.opacity = String(opacity);
 
         if (reduced.matches) {
-            finish();
+            done?.();
 
             return;
         }
 
-        moving = true;
-        const timing: KeyframeAnimationOptions = {
-            duration: 280,
-            easing: 'cubic-bezier(.22,.75,.28,1)',
-            fill: 'both',
-        };
-
-        if (closing) {
-            previewMotion = preview.animate(
-                [
-                    { transform: 'translateY(4%)' },
-                    { transform: 'translateY(0)' },
-                ],
-                timing,
-            );
-        }
-
-        const current = page.animate(
+        const timing = { duration: 280, easing: 'cubic-bezier(.22,.75,.28,1)' };
+        const current = panel.animate(
             [{ transform: from }, { transform: to }],
             timing,
         );
         motion = current;
+        shade = backdrop.animate(
+            [{ opacity: fromOpacity }, { opacity }],
+            timing,
+        );
         current.onfinish = () => {
-            if (motion !== current) {
-                return;
+            if (motion === current) {
+                stopMotion();
+                done?.();
             }
-
-            stop();
-            finish();
         };
     }
 
     function close() {
-        stop();
+        stopMotion();
         drag = undefined;
+        closing = false;
         page.hidden = true;
-        page.style.transform = '';
-        preview.style.transform = '';
-        preview.style.visibility = '';
         preview.inert = false;
+        panel.style.transform = '';
+        backdrop.style.opacity = '';
         start.focus({ preventScroll: true });
     }
 
     function open() {
-        if (moving || !page.hidden) {
+        if (!page.hidden) {
             return;
         }
 
         preview.inert = true;
+        panel.style.transform = 'translateY(100%)';
+        backdrop.style.opacity = '0';
         page.hidden = false;
-        page.scrollTop = 0;
-        updateSwipeMode();
-        animate('translateY(100%)', 'translateY(0)', false, () => {
-            preview.style.visibility = 'hidden';
-            heading.focus({ preventScroll: true });
-            updateSwipeMode();
-        });
+        content.scrollTop = 0;
+        heading.focus({ preventScroll: true });
+        slide('translateY(0)', 1);
     }
 
-    function dismiss(from = getComputedStyle(page).transform) {
-        if (busy() || moving || page.hidden) {
+    function dismiss() {
+        if (busy() || closing || page.hidden) {
             return;
         }
 
-        if (
-            document.activeElement instanceof HTMLElement &&
-            page.contains(document.activeElement)
-        ) {
+        closing = true;
+        drag = undefined;
+
+        if (document.activeElement instanceof HTMLElement) {
             document.activeElement.blur();
         }
 
-        preview.style.visibility = '';
-        animate(from, 'translateY(100%)', true, close);
+        slide('translateY(100%)', 0, close);
     }
 
     start.addEventListener('click', open);
+    closeButton.addEventListener('click', dismiss);
     window.addEventListener('jairoads-back', (event) => {
         if (!page.hidden) {
             event.preventDefault();
             dismiss();
         }
     });
-    page.addEventListener('keydown', (event) => {
+    panel.addEventListener('keydown', (event) => {
         if (event.key === 'Escape') {
             event.preventDefault();
             dismiss();
         }
-    });
-    page.addEventListener('pointerdown', (event) => {
-        const target = event.target instanceof Element ? event.target : null;
+
+        if (event.key !== 'Tab') {
+            return;
+        }
+
+        const controls = [
+            ...panel.querySelectorAll<HTMLElement>(
+                'button:not(:disabled), input:not(:disabled)',
+            ),
+        ];
+        const first = controls[0];
+        const last = controls.at(-1);
 
         if (
-            moving ||
-            busy() ||
-            page.hidden ||
+            event.shiftKey &&
+            [first, heading].includes(document.activeElement as HTMLElement)
+        ) {
+            event.preventDefault();
+            last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+        }
+    });
+
+    grip.addEventListener('pointerdown', (event) => {
+        if (
             !event.isPrimary ||
             event.button !== 0 ||
-            page.scrollTop > 1 ||
-            target?.closest(interactive) ||
-            (page.dataset.swipeMode !== 'full' && !target?.closest(swipeArea))
+            busy() ||
+            motion ||
+            closing
         ) {
             return;
         }
 
         drag = {
             id: event.pointerId,
-            x: event.clientX,
             y: event.clientY,
+            offset: 0,
             time: performance.now(),
-            delta: 0,
-            active: false,
         };
-        // Capture at the start on non-interactive content. Form controls retain native behavior.
-        page.setPointerCapture(event.pointerId);
+        grip.setPointerCapture(event.pointerId);
     });
-    page.addEventListener('pointermove', (event) => {
-        if (!drag || drag.id !== event.pointerId) {
+    grip.addEventListener('pointermove', (event) => {
+        if (drag?.id !== event.pointerId) {
             return;
         }
 
-        const dx = event.clientX - drag.x;
-        const dy = event.clientY - drag.y;
-
-        if (!drag.active) {
-            if (
-                dy < -12 ||
-                (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy))
-            ) {
-                drag = undefined;
-
-                if (page.hasPointerCapture(event.pointerId)) {
-                    page.releasePointerCapture(event.pointerId);
-                }
-
-                return;
-            }
-
-            if (dy < 8 || dy <= Math.abs(dx)) {
-                return;
-            }
-
-            drag.active = true;
-            preview.style.visibility = '';
-        }
-
-        if (event.cancelable) {
-            event.preventDefault();
-        }
-
-        drag.delta = Math.max(0, dy);
+        drag.offset = Math.max(0, event.clientY - drag.y);
 
         if (!reduced.matches) {
-            page.style.transform = `translateY(${drag.delta}px)`;
+            panel.style.transform = `translateY(${drag.offset}px)`;
+            backdrop.style.opacity = String(
+                Math.max(0, 1 - drag.offset / panel.clientHeight),
+            );
         }
     });
     function finishDrag(event: PointerEvent) {
-        if (!drag || drag.id !== event.pointerId) {
+        if (drag?.id !== event.pointerId) {
             return;
         }
 
-        const { active, delta, time } = drag;
+        const { offset, time } = drag;
         drag = undefined;
-
-        if (page.hasPointerCapture(event.pointerId)) {
-            page.releasePointerCapture(event.pointerId);
-        }
-
-        if (!active) {
-            return;
-        }
-
-        const speed = delta / Math.max(1, performance.now() - time);
-        const from = getComputedStyle(page).transform;
+        const quick =
+            offset > 38 &&
+            offset / Math.max(1, performance.now() - time) > 0.65;
 
         if (
             event.type === 'pointerup' &&
             !busy() &&
-            (delta > Math.min(110, page.clientHeight * 0.22) ||
-                (delta > 35 && speed > 0.65))
+            (offset > Math.min(104, panel.clientHeight * 0.25) || quick)
         ) {
-            dismiss(from);
-        } else {
-            animate(from, 'translateY(0)', false, () => {
-                preview.style.visibility = 'hidden';
-            });
+            dismiss();
+        } else if (offset) {
+            slide('translateY(0)', 1);
         }
     }
-    page.addEventListener('pointerup', finishDrag);
-    page.addEventListener('pointercancel', finishDrag);
-    page.addEventListener('lostpointercapture', finishDrag);
+    grip.addEventListener('pointerup', finishDrag);
+    grip.addEventListener('pointercancel', finishDrag);
+    grip.addEventListener('lostpointercapture', finishDrag);
 
     return { close };
 }

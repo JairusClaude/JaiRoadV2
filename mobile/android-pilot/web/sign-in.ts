@@ -33,7 +33,7 @@ function renderConnection() {
         showStatus(
             navigator.onLine
                 ? ''
-                : 'Offline mode · Sign in with an account previously used online on this phone.',
+                : 'Offline Mode. Use the account you last signed in with on this phone. On a new phone, sign in online once to download your assigned work.',
         );
     }
 }
@@ -253,21 +253,21 @@ showPassword.addEventListener('click', () => {
 
 const slides = [
     {
+        image: new URL('./road-mapping.jpg', import.meta.url).href,
+        label: 'Road mapping',
+        title: 'See where the work happens.',
+        description:
+            'Find road coverage and the projects tied to each location.',
+    },
+    {
         image: new URL(
             '../../../public/images/jairoads/road-rehabilitation.jpg',
             import.meta.url,
         ).href,
         label: 'Road rehabilitation',
-        title: 'Better roads. Stronger communities.',
+        title: 'Plan better road repairs.',
         description:
-            'Coordinate roadway rehabilitation and keep essential infrastructure information in one place.',
-    },
-    {
-        image: new URL('./road-mapping.jpg', import.meta.url).href,
-        label: 'Road mapping',
-        title: 'Every road has a story to tell.',
-        description:
-            'See road coverage and the projects connected to each location.',
+            'Coordinate rehabilitation and keep project details in one place.',
     },
     {
         image: new URL(
@@ -275,35 +275,79 @@ const slides = [
             import.meta.url,
         ).href,
         label: 'Infrastructure works',
-        title: 'Track the work that moves us forward.',
+        title: 'Track progress from the field.',
         description:
-            'Bring maintenance projects, engineering work, and progress reporting together.',
+            'Manage maintenance records and report work as it happens.',
     },
 ];
+const photo = element('slide-photo');
+const image = element<HTMLImageElement>('slide-image');
+const dots = [...element('slide-position').querySelectorAll('button')];
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let activeSlide = 0;
+let swipe: { id: number; x: number; y: number } | undefined;
 
-function showSlide(index: number) {
+function showSlide(index: number, direction = 0) {
     activeSlide = (index + slides.length) % slides.length;
     const slide = slides[activeSlide];
-    const image = element<HTMLImageElement>('slide-image');
     image.src = slide.image;
-    const animation = image.getAnimations()[0];
 
-    if (animation) {
-        animation.currentTime = 0;
-        animation.play();
+    if (direction && !reduced.matches) {
+        image.getAnimations().forEach((animation) => animation.cancel());
+        image.animate(
+            [
+                {
+                    opacity: 0.45,
+                    transform: `translateX(${direction * 12}px) scale(1.04)`,
+                },
+                { opacity: 1, transform: 'translateX(0) scale(1)' },
+            ],
+            { duration: 300, easing: 'cubic-bezier(.22,.75,.28,1)' },
+        );
     }
 
     element('slide-label').textContent = slide.label;
     element('slide-title').textContent = slide.title;
     element('slide-description').textContent = slide.description;
-    element('slide-position').textContent =
-        activeSlide + 1 + ' / ' + slides.length;
+    dots.forEach((button, position) =>
+        button.setAttribute('aria-current', String(position === activeSlide)),
+    );
 }
 
-element('previous').addEventListener('click', () => showSlide(activeSlide - 1));
-element('next').addEventListener('click', () => showSlide(activeSlide + 1));
-showSlide(1);
+function advance(direction: number) {
+    showSlide(activeSlide + direction, direction);
+}
+
+element('previous').addEventListener('click', () => advance(-1));
+element('next').addEventListener('click', () => advance(1));
+dots.forEach((button, index) =>
+    button.addEventListener('click', () =>
+        showSlide(index, Math.sign(index - activeSlide)),
+    ),
+);
+photo.addEventListener('pointerdown', (event) => {
+    if (event.isPrimary && event.button === 0) {
+        swipe = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        photo.setPointerCapture(event.pointerId);
+    }
+});
+photo.addEventListener('pointerup', (event) => {
+    if (swipe?.id !== event.pointerId) {
+        return;
+    }
+
+    const dx = event.clientX - swipe.x;
+    const dy = event.clientY - swipe.y;
+    swipe = undefined;
+
+    if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        advance(dx < 0 ? 1 : -1);
+    }
+});
+photo.addEventListener('lostpointercapture', () => {
+    swipe = undefined;
+});
+showSlide(0);
 window.addEventListener('jairoads-hosted-error', () => {
     if (location.hash !== '#field-reports') {
         showStatus(
